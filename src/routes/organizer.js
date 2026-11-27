@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { waitUntil } from '@vercel/functions';
 import * as events from '../repositories/events.js';
 import * as regs from '../repositories/registrations.js';
 import * as staff from '../repositories/staff.js';
@@ -96,7 +97,7 @@ export function organizerRoutes(db) {
     const event = await loadEvent(req.params.id);
     try {
       const promoted = await registration.promoteFirst(db, event.id, req.user.id);
-      sendTicketEmail('promoted', event, promoted);
+      waitUntil(sendTicketEmail('promoted', event, promoted));
     } catch (err) {
       if (!(err instanceof AppError) || err.status !== 409) throw err;
       return attendees(req, res, event.id, { status: 409, error: err.message });

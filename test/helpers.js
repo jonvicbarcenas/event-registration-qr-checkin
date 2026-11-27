@@ -13,7 +13,7 @@ delete process.env.MAILTRAP_API_TOKEN;
 
 const { openDatabase } = await import('../src/db/index.js');
 const { seed } = await import('../src/db/seed-data.js');
-const { createApp } = await import('../src/app.js');
+const { createApp } = await import('../src/create-app.js');
 
 export const passwords = { organizerPassword: 'organizer-test-pass', doorPassword: 'door-test-pass' };
 

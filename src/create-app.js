@@ -11,16 +11,14 @@ import { errorPage } from './views/layout.js';
 import { NotFoundError } from './lib/errors.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const fromModules = (file) => path.join(root, 'node_modules', file);
 
 export function createApp(db) {
   const app = express();
   app.set('trust proxy', config.trustProxy);
   app.use(headers);
 
+  // On Vercel the CDN serves public/ before a request reaches this app.
   app.use(express.static(path.join(root, 'public')));
-  app.get('/vendor/jsQR.js', (req, res) => res.sendFile(fromModules('jsqr/dist/jsQR.js')));
-  app.use('/fonts', express.static(fromModules('@fontsource/atkinson-hyperlegible-next/files'), { maxAge: '30d' }));
 
   app.get('/health', async (req, res) => {
     await db.query('SELECT 1');

@@ -1,6 +1,7 @@
 import * as events from '../repositories/events.js';
 import * as regs from '../repositories/registrations.js';
 import * as staff from '../repositories/staff.js';
+import { SETUP_LOCK } from './index.js';
 import { hashPassword } from '../services/auth.js';
 import { newTicketCode } from '../lib/codes.js';
 import { addDays, fromManila, manilaDate } from '../lib/time.js';
@@ -10,14 +11,18 @@ const PEOPLE = [
   'Jasmine Cabrera', 'Renz Alcantara', 'Bea Gonzales', 'Carlo Tan', 'Denise Ocampo', 'Ivan Cortes',
 ];
 
+/** Loads demo data into an empty database. Returns false if it already had data. */
 export async function seed(db, passwords, now = new Date()) {
+  if (await staff.count(db)) return false;
   const today = manilaDate(now);
   const [organizerHash, doorHash] = await Promise.all([
     hashPassword(passwords.organizerPassword),
     hashPassword(passwords.doorPassword),
   ]);
 
-  await db.tx(async (q) => {
+  return db.tx(async (q) => {
+    await q.query(SETUP_LOCK);
+    if (await staff.count(q)) return false;
     await staff.insert(q, { name: 'Demo Organizer', username: 'organizer', passwordHash: organizerHash, role: 'organizer' });
     await staff.insert(q, { name: 'Demo Door Staff', username: 'door', passwordHash: doorHash, role: 'door' });
 
@@ -70,5 +75,6 @@ export async function seed(db, passwords, now = new Date()) {
       'Year-end Planning', 'YEP', addDays(today, 21), '10:00', '12:00', 15, 'To be confirmed',
       'Internal planning. Not yet published.', 'draft',
     );
+    return true;
   });
 }

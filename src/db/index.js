@@ -3,16 +3,21 @@
 //   db.tx(async (q) => ...)   q has the same query() and runs in one transaction
 // With DATABASE_URL we use node-postgres. Without it we use PGlite (Postgres
 // compiled to WebAssembly) so the app runs with no database server installed.
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { attachDatabasePool } from '@vercel/functions';
 
-const migrationsDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../db/migrations');
+// Listed one by one, with literal paths, so serverless bundlers include them.
+const MIGRATIONS = [['001_init.sql', new URL('../../db/migrations/001_init.sql', import.meta.url)]];
+
+// Any constant works; it only has to be the same in every instance.
+export const SETUP_LOCK = 'SELECT pg_advisory_xact_lock(727001)';
 
 async function createPgDriver(url) {
   const { default: pg } = await import('pg');
-  const pool = new pg.Pool({ connectionString: url, max: 10 });
+  const pool = new pg.Pool({ connectionString: url, max: 10, idleTimeoutMillis: 5000 });
   pool.on('error', (err) => console.error('Postgres pool error:', err.message));
+  // Lets Vercel close idle connections before it suspends the function.
+  if (process.env.VERCEL) attachDatabasePool(pool);
   return {
     query: (sql, params) => pool.query(sql, params),
     exec: (sql) => pool.query(sql),
@@ -20,7 +25,11 @@ async function createPgDriver(url) {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
-        const result = await work(client);
+        // exec() runs a script of several statements; pg's query() does that too.
+        const result = await work({
+          query: (sql, params) => client.query(sql, params),
+          exec: (sql) => client.query(sql),
+        });
         await client.query('COMMIT');
         return result;
       } catch (err) {
@@ -48,16 +57,18 @@ async function createPgliteDriver(dataDir) {
 }
 
 async function migrate(db) {
-  await db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)');
-  const { rows } = await db.query('SELECT name FROM schema_migrations');
-  const applied = new Set(rows.map((r) => r.name));
-  for (const name of readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort()) {
-    if (applied.has(name)) continue;
-    const sql = readFileSync(path.join(migrationsDir, name), 'utf8');
-    // Migration files are trusted source files, so running them as a script is safe.
-    await db.exec(`BEGIN;\n${sql}\nCOMMIT;`);
-    await db.query('INSERT INTO schema_migrations (name) VALUES ($1)', [name]);
-  }
+  await db.tx(async (q) => {
+    await q.query(SETUP_LOCK);
+    await q.exec('CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)');
+    const { rows } = await q.query('SELECT name FROM schema_migrations');
+    const applied = new Set(rows.map((r) => r.name));
+    for (const [name, file] of MIGRATIONS) {
+      if (applied.has(name)) continue;
+      // Migration files are trusted source files, so running them as a script is safe.
+      await q.exec(readFileSync(file, 'utf8'));
+      await q.query('INSERT INTO schema_migrations (name) VALUES ($1)', [name]);
+    }
+  });
 }
 
 export async function openDatabase({ databaseUrl, dataDir }) {

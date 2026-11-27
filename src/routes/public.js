@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import QRCode from 'qrcode';
+import { waitUntil } from '@vercel/functions';
 import * as events from '../repositories/events.js';
 import * as regs from '../repositories/registrations.js';
 import * as registration from '../services/registration.js';
@@ -70,7 +71,7 @@ export function publicRoutes(db) {
       });
 
     // Not awaited: a slow mail server must not delay the ticket page.
-    sendTicketEmail(outcome, event, saved);
+    waitUntil(sendTicketEmail(outcome, event, saved));
     const note = outcome === 'waitlisted' ? 'waitlisted' : 'registered';
     res.redirect(303, `${ticketPath(saved.ticket_code)}&m=${note}`);
   });

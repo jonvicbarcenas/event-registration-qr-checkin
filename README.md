@@ -11,10 +11,10 @@ item 17 (deployment) is pending.
 
 ## Tech stack
 
-Node.js 22+ and Express 5, server-rendered HTML, PostgreSQL. Without a database
+Node.js 22 or 24 and Express 5, server-rendered HTML, PostgreSQL. Without a database
 URL it uses [PGlite](https://pglite.dev) (Postgres inside the Node process), so
 nothing else has to be installed. Libraries: `qrcode` (make QR), `jsQR` (camera
-scan), `bcryptjs`, `nodemailer`, `helmet`, `express-rate-limit`.
+scan, in `public/vendor`), `bcryptjs`, `nodemailer`, `helmet`, `express-rate-limit`.
 
 ## Run it
 
@@ -135,16 +135,16 @@ failure is logged and does not undo the registration.
 
 ## Deploy (item 17)
 
-On Railway: create a project from this repository, add a PostgreSQL database,
-generate a domain, and set:
+**Vercel.** Import the repository, add a Postgres database from the Marketplace
+(for example Neon) with the variable prefix `DATABASE`, set `APP_SECRET` to a long
+random value, and redeploy. The public address and proxy setting are detected.
+`app.js` is the entry point. The tables and demo data are created on first start.
 
-```
-NODE_ENV=production
-DATABASE_URL=${{Postgres.DATABASE_URL}}
-APP_SECRET=<long random value>
-BASE_URL=https://<your-domain>
-TRUST_PROXY=1
-```
+On Vercel each running instance counts rate limits separately, so the limits are
+looser than on a single server.
+
+**A single server** (Railway, Render, a VPS): run `npm start` with
+`NODE_ENV=production`, `DATABASE_URL`, `APP_SECRET`, `BASE_URL` and `TRUST_PROXY=1`.
 
 ## Design notes
 
@@ -166,7 +166,7 @@ TRUST_PROXY=1
 ## Known limitations
 
 - The event form takes one date, so an event cannot run past midnight.
-- Rate limits are kept in memory: they reset on restart and are per server.
+- Rate limits are kept in memory: they reset on restart and are per instance.
 - The attendee list and audit log are not paginated.
 - Email is sent once, with no retry queue.
 - There is no password reset; an organizer adds a new account instead.
