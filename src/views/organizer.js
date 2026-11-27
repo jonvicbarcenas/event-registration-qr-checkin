@@ -19,7 +19,7 @@ export function dashboardPage({ events, user, message }) {
   const upcoming = events.filter((e) => manilaDate(e.ends_at) >= today);
   const past = events.filter((e) => manilaDate(e.ends_at) < today).reverse();
 
-  const table = (list) => html`<div class="table-scroll"><table class="stack">
+  const table = (list) => html`<div class="table-scroll"><table class="stack counts">
     <thead><tr>
       <th>Event</th><th>Status</th><th class="num">Capacity</th><th class="num">Confirmed</th>
       <th class="num">Waitlisted</th><th class="num">Cancelled</th><th class="num">Checked in</th>
@@ -40,7 +40,7 @@ export function dashboardPage({ events, user, message }) {
         <a href="/staff/checkin/${e.id}">Check in</a>
         ${e.status === 'closed' ? '' : html`<form method="post" action="/staff/events/${e.id}/close"
           data-confirm="Close ${e.title}? It will stop accepting registrations."><button class="linklike" type="submit">Close</button></form>`}
-      </span>`)}
+      </span>`, 'actions-cell')}
     </tr>`)}</tbody>
   </table></div>`;
 
@@ -79,6 +79,7 @@ export function eventFormPage({ event, values, errors = {}, user }) {
   return layout({
     title: event ? 'Edit event' : 'Create event',
     user,
+    current: '/staff/dashboard',
     body: html`<p><a href="/staff/dashboard">Back to dashboard</a></p>
       <h1>${event ? 'Edit event' : 'Create event'}</h1>
       ${Object.keys(errors).length ? notice('Not saved. Fix the fields marked below.', 'bad') : ''}
@@ -127,12 +128,13 @@ export function attendeesPage({ event, registrations, search, user, message, err
           ? html`<form method="post" action="/staff/registrations/${r.id}/cancel" data-confirm="Cancel the registration for ${r.full_name}?">
               <button class="linklike danger" type="submit">Cancel</button></form>`
           : ''}
-      </span>`)}
+      </span>`, 'actions-cell')}
     </tr>`;
   });
 
   return layout({
     title: `Attendees: ${event.title}`,
+    current: '/staff/dashboard',
     user,
     wide: true,
     body: html`<p><a href="/staff/dashboard">Back to dashboard</a></p>
@@ -149,7 +151,7 @@ export function attendeesPage({ event, registrations, search, user, message, err
         <form method="get" class="search" role="search">
           <label for="q">Search by name or ticket code</label>
           <input id="q" name="q" type="search" value="${search}">
-          <button class="button button-inline" type="submit">Search</button>
+          <button class="button button-inline button-secondary" type="submit">Search</button>
         </form>
         ${event.waitlisted
           ? html`<form method="post" action="/staff/events/${event.id}/promote">
@@ -162,7 +164,9 @@ export function attendeesPage({ event, registrations, search, user, message, err
             <thead><tr><th>Name</th><th>Email</th><th>Mobile</th><th>Ticket code</th><th>Registered</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>${rows}</tbody>
           </table></div>`
-        : html`<p>${search ? 'No registration matches that search.' : 'Nobody has registered yet.'}</p>`}`,
+        : search
+          ? html`<p>No registration matches that search. <a href="/staff/events/${event.id}/attendees">Show everyone</a></p>`
+          : html`<p>Nobody has registered yet. Registrations appear here as soon as people sign up.</p>`}`,
   });
 }
 

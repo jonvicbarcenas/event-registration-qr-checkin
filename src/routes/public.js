@@ -61,9 +61,7 @@ export function publicRoutes(db) {
     const { outcome, registration: saved } = await registration.register(db, event.id, values, { joinWaitlist });
 
     if (outcome === 'duplicate')
-      return page(409, {
-        message: 'This email is already registered for this event. Use "My ticket" to find your ticket.',
-      });
+      return page(409, { duplicate: true });
     if (outcome === 'closed') return page(409, { message: 'Registration is closed for this event.' });
     if (outcome === 'full')
       return page(409, {

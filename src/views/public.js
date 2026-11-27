@@ -47,7 +47,7 @@ export function eventListPage({ events, user }) {
 
 const facts = (event) => html`<dl class="facts">
   <div><dt>Date</dt><dd>${formatDay(event.starts_at)}</dd></div>
-  <div><dt>Time</dt><dd>${formatRange(event.starts_at, event.ends_at)} (Cebu time)</dd></div>
+  <div><dt>Time</dt><dd>${formatRange(event.starts_at, event.ends_at)} <span class="nowrap">(Cebu time)</span></dd></div>
   <div><dt>Venue</dt><dd>${event.venue}</dd></div>
 </dl>`;
 
@@ -77,7 +77,7 @@ export function eventPage({ event, user }) {
   });
 }
 
-export function registerPage({ event, values = {}, errors = {}, message, waitlist, user }) {
+export function registerPage({ event, values = {}, errors = {}, message, duplicate, waitlist, user }) {
   const label = waitlist ? 'Join the waitlist' : 'Register';
   return layout({
     title: `${label}: ${event.title}`,
@@ -86,6 +86,9 @@ export function registerPage({ event, values = {}, errors = {}, message, waitlis
       <h1>${label}</h1>
       <p class="lede">${event.title}, ${formatDay(event.starts_at)}</p>
       ${message ? notice(message, 'bad') : ''}
+      ${duplicate
+        ? notice(html`This email is already registered for this event. <a href="/ticket">Find your ticket</a> with your ticket code.`, 'bad')
+        : ''}
       ${waitlist ? notice('The event is full. A waitlist place is not a ticket yet.') : ''}
       <form method="post" action="/events/${event.id}/register" novalidate>
         <input type="hidden" name="intent" value="${waitlist ? 'waitlist' : 'register'}">

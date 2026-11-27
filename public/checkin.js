@@ -11,6 +11,9 @@
   const panel = $('result');
   const undoForm = $('undo-form');
   const counter = $('counter');
+  const submit = form.querySelector('button[type="submit"]');
+  const BAD_ICON =
+    '<svg class="result-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
   let busy = false;
 
   const showCounts = (c) => (counter.textContent = `${c.checkedIn} / ${c.registered}`);
@@ -24,12 +27,14 @@
       p.textContent = text;
       box.append(p);
     }
+    box.insertAdjacentHTML('afterbegin', BAD_ICON);
     panel.replaceChildren(box);
   }
 
   async function checkIn(code) {
     if (busy) return;
     busy = true;
+    submit.setAttribute('aria-busy', 'true');
     try {
       const response = await fetch(url, {
         method: 'POST',
@@ -50,6 +55,7 @@
     } catch {
       showMessage('No connection', 'The ticket was not confirmed as checked in. Try again.');
     } finally {
+      submit.removeAttribute('aria-busy');
       busy = false;
     }
   }
@@ -136,6 +142,7 @@
     if (!navigator.mediaDevices?.getUserMedia) {
       return stop('The camera needs HTTPS and a supported browser. Type the code instead.');
     }
+    note.textContent = 'Opening the camera…';
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
       video.srcObject = stream;

@@ -1,6 +1,6 @@
-import { html } from './html.js';
+import { html, raw } from './html.js';
 import { layout, field, notice } from './layout.js';
-import { formatDay, formatRange, isEventDay } from '../lib/time.js';
+import { formatDay, formatRange, isEventDay, manilaDate } from '../lib/time.js';
 
 export function loginPage({ message, username = '', next = '' }) {
   return layout({
@@ -21,11 +21,13 @@ export function loginPage({ message, username = '', next = '' }) {
 
 export function chooseEventPage({ events, user }) {
   const today = events.filter((e) => isEventDay(e));
-  const other = events.filter((e) => !isEventDay(e));
+  const todayDate = manilaDate(new Date());
+  const upcoming = events.filter((e) => !isEventDay(e) && manilaDate(e.starts_at) > todayDate);
+  const past = events.filter((e) => !isEventDay(e) && manilaDate(e.ends_at) < todayDate).reverse();
   const row = (e) => html`<li><a href="/staff/checkin/${e.id}">
     <span class="event-title">${e.title}</span>
     <span>${formatDay(e.starts_at)}, ${formatRange(e.starts_at, e.ends_at)}</span>
-    <span>${e.checked_in} of ${e.taken} checked in</span>
+    <span>${e.taken ? `${e.checked_in} of ${e.taken} checked in` : 'Nobody registered'}</span>
   </a></li>`;
   return layout({
     title: 'Check-in',
@@ -33,17 +35,29 @@ export function chooseEventPage({ events, user }) {
     user,
     body: html`<h1>Choose an event to check in</h1>
       <h2>Today</h2>
-      ${today.length ? html`<ul class="pick-list">${today.map(row)}</ul>` : html`<p>No events today.</p>`}
-      ${other.length ? html`<h2>Other days</h2><ul class="pick-list">${other.map(row)}</ul>` : ''}`,
+      ${today.length
+        ? html`<ul class="pick-list">${today.map(row)}</ul>`
+        : html`<p>No events today. Tickets can only be checked in on the day of their event.
+            ${user.role === 'organizer' ? html`<a href="/staff/dashboard">Open the dashboard</a>` : ''}</p>`}
+      ${upcoming.length ? html`<h2>Coming up</h2><ul class="pick-list">${upcoming.map(row)}</ul>` : ''}
+      ${past.length ? html`<details><summary>Past events (${past.length})</summary><ul class="pick-list">${past.map(row)}</ul></details>` : ''}`,
   });
 }
 
-const ICONS = { good: '✓', warn: '!', bad: '✕' };
+// Drawn icons, one stroke weight. The title next to them always says the same in words.
+const ICONS = {
+  good: 'M5 13l4.5 4.5L19 7',
+  warn: 'M12 5v9M12 18.5v.5',
+  bad: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
+};
+const icon = (tone) => raw(
+  `<svg class="result-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${ICONS[tone]}"/></svg>`,
+);
 
 export function resultPanel(result) {
   if (!result) return '';
   return html`<div class="result result-${result.tone}">
-    <span class="result-icon" aria-hidden="true">${ICONS[result.tone]}</span>
+    ${icon(result.tone)}
     <p class="result-title">${result.title}</p>
     ${result.name ? html`<p class="result-name">${result.name}</p>` : ''}
     <p>${result.detail}</p>
