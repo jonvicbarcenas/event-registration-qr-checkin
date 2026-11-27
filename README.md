@@ -3,11 +3,12 @@
 Organizers create events with a set capacity, attendees register and get a QR
 ticket, and door staff check them in by scanning or typing the code.
 
-**Level reached:** Levels 1 and 2 complete. Level 3 items 12, 13, 14 and 16 are
-done. Item 15 (email) is built but not yet tested against a sandbox inbox, and
-item 17 (deployment) is pending.
+**Level reached:** Levels 1 and 2 complete. Level 3 items 13, 14 and 16 are done.
+Items 12 (camera scanning) and 17 (deployment) are in place but still to be
+confirmed on a real phone, and item 15 (email) is built but not yet tested against
+a sandbox inbox.
 
-**Deployed link:** _not deployed yet_
+**Deployed link:** https://event-registration-qr-checkin.vercel.app
 
 ## Tech stack
 
@@ -219,4 +220,4 @@ or account.
 | Sequential or edited code is never valid | Pass | Auto |
 | Emails arrive in the sandbox inbox with QR or link | **To verify** | Message content passes Auto; no sandbox account connected |
 | Door staff cannot create or edit events; organizer can | Pass | Auto |
-| Deployed link works on a phone over HTTPS, with camera | **To verify** | Not deployed yet |
+| Deployed link works on a phone over HTTPS, with camera | **To verify** | Pages load over HTTPS. Camera not yet tried on a phone |
