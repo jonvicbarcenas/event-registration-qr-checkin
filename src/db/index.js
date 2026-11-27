@@ -3,11 +3,13 @@
 //   db.tx(async (q) => ...)   q has the same query() and runs in one transaction
 // With DATABASE_URL we use node-postgres. Without it we use PGlite (Postgres
 // compiled to WebAssembly) so the app runs with no database server installed.
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { attachDatabasePool } from '@vercel/functions';
 
-// Listed one by one, with literal paths, so serverless bundlers include them.
-const MIGRATIONS = [['001_init.sql', new URL('../../db/migrations/001_init.sql', import.meta.url)]];
+import init from '../../db/migrations/001_init.js';
+
+// In order. The name is what gets recorded, so never change it once applied.
+const MIGRATIONS = [['001_init', init]];
 
 // Any constant works; it only has to be the same in every instance.
 export const SETUP_LOCK = 'SELECT pg_advisory_xact_lock(727001)';
@@ -62,10 +64,10 @@ async function migrate(db) {
     await q.exec('CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY)');
     const { rows } = await q.query('SELECT name FROM schema_migrations');
     const applied = new Set(rows.map((r) => r.name));
-    for (const [name, file] of MIGRATIONS) {
+    for (const [name, sql] of MIGRATIONS) {
       if (applied.has(name)) continue;
-      // Migration files are trusted source files, so running them as a script is safe.
-      await q.exec(readFileSync(file, 'utf8'));
+      // Migrations are trusted source code, so running them as a script is safe.
+      await q.exec(sql);
       await q.query('INSERT INTO schema_migrations (name) VALUES ($1)', [name]);
     }
   });

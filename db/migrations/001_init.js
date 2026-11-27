@@ -1,3 +1,5 @@
+// Imported as code, not read from disk, so serverless bundlers always ship it.
+export default `
 CREATE TABLE staff_users (
   id            SERIAL PRIMARY KEY,
   name          TEXT NOT NULL,
@@ -60,3 +62,4 @@ CREATE TABLE audit_logs (
   detail        TEXT NOT NULL DEFAULT '',
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+`;
